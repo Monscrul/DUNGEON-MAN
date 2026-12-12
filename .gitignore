@@ -1,0 +1,12 @@
+node_modules
+dist
+data/*
+!data/.gitkeep
+.env
+*.log
+coverage
+playwright-report
+test-results
+.npmrc
+test-results
+playwright-report

@@ -1,0 +1,48 @@
+# Fly.io deployment. First time:
+#   fly launch --no-deploy --copy-config        (pick a unique app name and region)
+#   fly volumes create dungeon_data --size 1    (same region as the app)
+#   fly secrets set APP_SECRET=$(openssl rand -hex 32) REGISTRATION_CODE=pick-a-code
+#   fly secrets set ANTHROPIC_API_KEY=...      (optional: a server-wide AI)
+#   fly deploy
+# Fly builds the Docker image on its own builders, so Docker isn't needed locally.
+
+app = "dungeon-man"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  DATA_DIR = "/data"
+  SECURE_COOKIES = "true"
+
+[mounts]
+  source = "dungeon_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # The game keeps live sessions in one process: run exactly one machine.
+  # Auto-stop is fine (sessions auto-pause and resume from the database),
+  # but the first visit after a stop takes a few seconds to wake up.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 200
+    hard_limit = 250
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
